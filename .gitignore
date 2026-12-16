@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+api/__pycache__/
+.vercel
+.env*
+claude_standalone_artifact.html

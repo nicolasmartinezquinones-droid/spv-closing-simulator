@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPV Closing Simulator | UK/EU Syndicate &amp; Solo GP Readiness</title>
+  <meta
+    name="description"
+    content="Check in 5 seconds if your UK/EU SPV will close on time, model LP drop-off buffers, and export a formula-driven Excel/Google Sheets closing tracker."
+  />
+  <meta name="robots" content="index, follow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "SPV Closing & LP Drop-Off Simulator",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "description": "Operational closing-readiness simulator and formula-driven CSV closing tracker for UK/EU angel syndicate leads and emerging solo GPs.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "GBP"
+    }
+  }
+  </script>
+</head>
+<body class="state-tight">
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="ambient-glow" id="ambientGlow" aria-hidden="true"></div>
+
+  <!-- Minimalist Top Navigation -->
+  <nav class="top-nav">
+    <div class="ledger-shell nav-inner">
+      <div class="brand-lockup">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">SPV Closing Simulator</span>
+        <span class="tag-pill">Independent concept · Not affiliated with Odin</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="ledger-shell">
+    <!-- Compact Hero Header -->
+    <header class="hero-block fade-enter">
+      <h1>Will your SPV close on time?</h1>
+      <p class="hero-sub">
+        See if your close lands inside the founder's window, compare against same-day SPV setup, and export an LP closing tracker.
+      </p>
+      <div class="preset-row" id="presetGrid">
+        <button type="button" class="preset-pill active" data-preset="uk_operator">
+          UK Operator · £200K
+        </button>
+        <button type="button" class="preset-pill" data-preset="cross_border">
+          Cross-Border · £350K
+        </button>
+        <button type="button" class="preset-pill" data-preset="repeat_solo_gp">
+          Repeat Solo GP · £500K
+        </button>
+      </div>
+    </header>
+
+    <!-- Core 2-Column Ledger Grid -->
+    <section class="ledger-grid fade-enter delay-1" aria-label="SPV Closing Readiness Simulator">
+      <!-- Left Panel: Compact Controls -->
+      <div class="ledger-panel inputs-panel spotlight-card" id="inputsPanel">
+        <div class="step-kicker">01 / Set your deal</div>
+        <div class="field-block">
+          <div class="legend-row">
+            <label for="targetRaise" class="ledger-legend">Target Raise</label>
+            <span class="bone-readout" id="targetRaiseVal">£200,000</span>
+          </div>
+          <input type="range" id="targetRaise" min="50000" max="1000000" step="25000" value="200000" />
+          <div class="scale-ends">
+            <span>£50K</span>
+            <span class="sweet-label">Sweet spot £150K to £750K</span>
+            <span>£1M</span>
+          </div>
+          <div class="inline-alert hidden" id="sub100kWarning">
+            Below £100K, the £4,000 floor takes 4%+ of the raise.
+          </div>
+        </div>
+
+        <div class="dual-slider-row">
+          <div class="field-block">
+            <div class="legend-row">
+              <label for="founderDeadline" class="ledger-legend">Founder Window</label>
+              <span class="ink-readout" id="founderDeadlineVal">14d</span>
+            </div>
+            <input type="range" id="founderDeadline" min="7" max="30" step="1" value="14" />
+          </div>
+
+          <div class="field-block">
+            <div class="legend-row">
+              <label for="committedLps" class="ledger-legend">Soft-Committed LPs</label>
+              <span class="ink-readout" id="committedLpsVal">14 LPs</span>
+            </div>
+            <input type="range" id="committedLps" min="5" max="45" step="1" value="14" />
+          </div>
+        </div>
+
+        <div class="field-block">
+          <div class="legend-row">
+            <span class="ledger-legend">Assumed LP Drop-Off (Editable)</span>
+            <span class="visual-meta">25% illustrative baseline</span>
+          </div>
+          <div class="ledger-segments" id="dropOffSegments" role="group" aria-label="Expected LP Drop-Off">
+            <span class="seg-glider" aria-hidden="true"></span>
+            <button type="button" class="seg-pill" data-dropoff="15">15%</button>
+            <button type="button" class="seg-pill active" data-dropoff="25">25%</button>
+            <button type="button" class="seg-pill" data-dropoff="35">35%</button>
+            <button type="button" class="seg-pill" data-dropoff="40">40%</button>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <span class="ledger-legend">LP Currency Mix</span>
+          <div class="ledger-segments" id="currencySegments" role="group" aria-label="LP Currency Mix">
+            <span class="seg-glider" aria-hidden="true"></span>
+            <button type="button" class="seg-pill active" data-currency="GBP_ONLY">GBP</button>
+            <button type="button" class="seg-pill" data-currency="GBP_EUR">GBP + EUR</button>
+            <button type="button" class="seg-pill" data-currency="GBP_EUR_USD">GBP + EUR + USD</button>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <span class="ledger-legend">Execution Workflow</span>
+          <div class="ledger-segments" id="workflowSegments" role="group" aria-label="Execution Workflow">
+            <span class="seg-glider" aria-hidden="true"></span>
+            <button type="button" class="seg-pill active" data-workflow="manual">Manual DIY</button>
+            <button type="button" class="seg-pill" data-workflow="platform">Dedicated SPV Platform</button>
+          </div>
+        </div>
+
+        <div class="field-block compact-bottom">
+          <div class="legend-row">
+            <label for="lastCloseDays" class="ledger-legend">How long did your last close take? (days)</label>
+            <span class="visual-meta" id="lastCloseBadge">Model default</span>
+          </div>
+          <input
+            type="number"
+            id="lastCloseDays"
+            min="2"
+            max="60"
+            step="1"
+            placeholder="Optional (replaces DIY estimate)"
+            class="pill-input"
+          />
+        </div>
+
+        <!-- Collapsible Assumptions Drawer -->
+        <details class="minimal-drawer">
+          <summary>Complexity &amp; fee assumptions (editable)</summary>
+          <div class="drawer-grid two-up" style="margin-bottom: 10px;">
+            <div class="mini-field">
+              <label for="lpProfile" class="ledger-legend">LP Investor Profile</label>
+              <select id="lpProfile" class="pill-input">
+                <option value="individuals">Individual angels (KYC)</option>
+                <option value="entities_mixed">Mixed / Entities &amp; trusts (KYB)</option>
+              </select>
+            </div>
+            <div class="mini-field">
+              <label for="dealType" class="ledger-legend">Deal Structure</label>
+              <select id="dealType" class="pill-input">
+                <option value="standard_primary">Standard primary</option>
+                <option value="secondary_complex">Secondary / transfer review</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="drawer-grid two-up">
+            <div class="mini-field">
+              <label for="altQuoteGbp" class="ledger-legend">Your Lawyer Quote (£)</label>
+              <input type="number" id="altQuoteGbp" min="0" max="100000" step="250" placeholder="Optional" class="pill-input" />
+            </div>
+            <div class="mini-field">
+              <label for="feePayer" class="ledger-legend">Fee Payer</label>
+              <select id="feePayer" class="pill-input">
+                <option value="lps_pro_rata">LPs pro-rata</option>
+                <option value="syndicate_lead">Syndicate Lead</option>
+                <option value="investee_netted">Investee</option>
+              </select>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Right Panel: Visual-First 5-Second Dashboard -->
+      <div class="ledger-panel output-panel spotlight-card" id="outputPanel">
+        <div class="step-kicker">02 / Timing verdict &amp; Odin comparison</div>
+        <div class="status-row">
+          <span class="status-badge is-tight" id="statusPill">TIGHT · 1D SLACK</span>
+          <span class="days-saved-pill" id="daysSavedPill">Odin saves ~8d vs DIY</span>
+        </div>
+
+        <div class="hero-metric-wrap">
+          <h2 class="ledger-total verdict-headline is-tight" id="heroVerdictHeadline">You're 1 day from missing your close</h2>
+        </div>
+
+        <!-- Prominent Speed Callout Bar (Main Competitive Advantage) -->
+        <div class="speed-callout-bar" id="speedCalloutBar">
+          <div class="speed-callout-left">
+            <span class="ledger-legend">Speed advantage with Odin</span>
+            <strong class="speed-big-num" id="daysReclaimedVal">Save ~8 days</strong>
+          </div>
+          <div class="speed-callout-right">
+            <div class="speed-callout-sub" id="daysReclaimedSub">13d DIY → 5d with Odin</div>
+            <div class="speed-mini-bars">
+              <div class="speed-mini-line">
+                <div class="speed-mini-track"><div class="speed-mini-fill is-diy" id="speedMiniDiyBar" style="width: 100%;"></div></div>
+                <span class="speed-mini-lbl" id="speedMiniDiyLbl">DIY 13d</span>
+              </div>
+              <div class="speed-mini-line">
+                <div class="speed-mini-track"><div class="speed-mini-fill is-odin" id="speedMiniOdinBar" style="width: 38%;"></div></div>
+                <span class="speed-mini-lbl is-bone" id="speedMiniOdinLbl">Odin* 5d</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-Metric Strip (Soft-Commits + Odin Fee) -->
+        <div class="impact-strip" id="odinImpactStrip">
+          <div class="impact-cell">
+            <span class="ledger-legend">Soft-Commit Target</span>
+            <strong class="impact-val is-bone" id="requiredSoftVal">£267,000</strong>
+            <span class="impact-sub" id="requiredSoftSub">+£67k · +5 backup (25% drop)</span>
+          </div>
+          <div class="impact-cell">
+            <span class="ledger-legend">Odin Fee (Est.)</span>
+            <strong class="impact-val is-bone" id="odinFeeImpactVal">£5,000</strong>
+            <span class="impact-sub" id="odinFeeImpactSub">2.50% · LPs pro-rata</span>
+          </div>
+        </div>
+
+
+        <!-- Scannable Verified Block: What Odin handles -->
+        <div class="odin-handles-box" id="odinHandlesBox">
+          <div class="odin-handles-head">
+            <span class="ledger-legend">What Odin handles</span>
+            <a
+              class="source-link"
+              href="https://www.joinodin.com/products/english-trust"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              joinodin.com ↗
+            </a>
+          </div>
+          <div class="odin-handles-grid">
+            <div class="odin-tile">
+              <strong>Setup</strong>
+              <span>Same-day SPV (most deals), bank &amp; LP docs</span>
+            </div>
+            <div class="odin-tile">
+              <strong>KYC &amp; AML</strong>
+              <span>1-link automated checks + human support</span>
+            </div>
+            <div class="odin-tile">
+              <strong>Payments</strong>
+              <span>GBP/USD/EUR rails, filings &amp; exits</span>
+            </div>
+          </div>
+          <p class="odin-boundary-note">
+            Handles SPV admin only; does not prevent LP drop-off or guarantee close dates (<a href="https://www.joinodin.com/products/english-trust" target="_blank" rel="noopener noreferrer">product</a> · <a href="https://pricing.joinodin.com/" target="_blank" rel="noopener noreferrer">pricing</a>).
+          </p>
+        </div>
+
+        <!-- 2-Row Compact Summary + Jump CTA -->
+        <div class="hairline-table">
+          <div class="hairline-row">
+            <span class="row-key" id="rowFeeKey">Fee per LP seat</span>
+            <span class="row-val" id="rowFeeVal">~£357 / LP <span class="base-tag">2.5% standard</span></span>
+          </div>
+          <div class="hairline-row">
+            <span class="row-key">Rolling close / Extra work</span>
+            <span class="row-val">30% off same-terms · £500/hr additional work</span>
+          </div>
+        </div>
+
+        <button type="button" class="bone-cta compact-panel-cta" id="jumpToRunbookBtn">
+          Get the SPV Closing Tracker (.xlsx) →
+        </button>
+      </div>
+    </section>
+
+    <!-- Card 3: Visual Stage-by-Stage DIY vs Odin Comparison -->
+    <section class="ledger-panel copilot-panel spotlight-card fade-enter delay-2" id="copilotSection" aria-label="DIY vs Odin Stage Breakdown">
+      <div class="copilot-head">
+        <div>
+          <span class="step-kicker">03 / Where you lose days</span>
+          <h2>DIY vs Odin: Stage-by-Stage</h2>
+        </div>
+        <div class="copilot-controls-right">
+          <span class="tag-pill" id="aiSourceBadge">Visual Timeline Breakdown</span>
+          <button type="button" class="pill-ghost tracker-trigger-pill" id="openTrackerFromStagesBtn">Get Close-Risk Excel (.xlsx) →</button>
+        </div>
+      </div>
+
+      <div class="ai-results-surface" id="aiOutputBox"></div>
+    </section>
+
+    <!-- Card 4: Prominent 2-Column Visual Lead Magnet & Email Box -->
+    <section class="ledger-panel tracker-gate-card spotlight-card fade-enter delay-2" id="trackerGateSection" aria-label="Export SPV Closing Tracker">
+      <div class="tracker-hero-grid">
+        <!-- Left: Visual Spreadsheet Mockup -->
+        <div class="tracker-visual-col">
+          <div class="sheet-mockup-card" aria-label="SPV closing tracker spreadsheet preview">
+            <div class="sheet-topbar">
+              <div class="sheet-file-pill">
+                <span class="sheet-dot" aria-hidden="true"></span>
+                <strong>spv-closing-tracker.xlsx</strong>
+              </div>
+              <span class="sheet-compat-tag">Excel &amp; Google Sheets</span>
+            </div>
+
+            <div class="sheet-kpi-strip">
+              <div class="sheet-kpi">
+                <span>Shortfall at Risk</span>
+                <strong id="sheetTargetChip">£200,000</strong>
+              </div>
+              <div class="sheet-kpi">
+                <span>Backup Buffer</span>
+                <strong id="sheetKycChip">+£67k · 5 LPs</strong>
+              </div>
+              <div class="sheet-kpi">
+                <span>Odin Speed Edge</span>
+                <strong id="sheetCutoffChip">Save ~8d*</strong>
+              </div>
+            </div>
+
+            <div class="tracker-table-scroll">
+              <table class="tracker-preview-table" id="trackerPreviewTable">
+                <thead>
+                  <tr>
+                    <th>LP</th>
+                    <th>Amount (£)</th>
+                    <th>Seat</th>
+                    <th>KYC</th>
+                    <th>Wire</th>
+                    <th>Cut-Off</th>
+                    <th>Risk Flag</th>
+                  </tr>
+                </thead>
+                <tbody id="trackerPreviewBody"></tbody>
+              </table>
+            </div>
+
+            <div class="sheet-locked-footer">
+              <span>+ <strong id="lockedMoreRowsTag">16</strong> more pre-filled rows + live <code>=SUMIF</code> / <code>=MAX</code> / <code>=COUNTIF</code> / <code>=IF</code> formulas + <strong>How Odin Compresses Closing Risk</strong> stage map</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Unmistakable Email Appeal Box -->
+        <div class="tracker-appeal-col">
+          <span class="appeal-kicker">Free Instant Download</span>
+          <h2 class="appeal-headline">Get your Close-Risk &amp; Speed Tracker (.xlsx)</h2>
+          <ul class="appeal-checklist">
+            <li><strong id="appealRowCount">19</strong> pre-filled LP &amp; backup rows sized to protect your close</li>
+            <li>Live Excel/Sheets formulas that auto-flag stalled KYC, pending wires &amp; shortfall risk</li>
+            <li>Odin stage-by-stage time-compression map + copyable Same-Day Launch Spec</li>
+          </ul>
+
+          <form id="leadForm" class="tracker-unlock-form" novalidate>
+            <label for="leadEmail" class="email-field-label">Where should we unlock your tracker?</label>
+            <input
+              type="email"
+              id="leadEmail"
+              class="pill-input email-hero-input"
+              required
+              autocomplete="email"
+              inputmode="email"
+              placeholder="name@syndicate.co.uk"
+              aria-label="Work email"
+            />
+            <button type="submit" class="bone-cta email-hero-cta" id="leadSubmitBtn">
+              Get the closing tracker →
+            </button>
+
+            <div class="optional-context-wrap">
+              <span class="optional-context-label">Optional 1-click context (leave blank or press Enter above):</span>
+              <div class="optional-context-row">
+                <select id="leadRole" class="pill-input" aria-label="Role">
+                  <option value="" selected>Role (select…)</option>
+                  <option value="syndicate_lead">Angel Syndicate Lead</option>
+                  <option value="solo_gp">Solo GP</option>
+                  <option value="emerging_manager">Emerging Manager</option>
+                  <option value="vc_opportunity_spv">VC (Opportunity SPV)</option>
+                  <option value="founder_rollup">Founder (Rollup)</option>
+                  <option value="other">Exploring</option>
+                </select>
+                <select id="leadDealSize" class="pill-input" aria-label="Self-reported next SPV size">
+                  <option value="" selected>Next SPV size (select…)</option>
+                  <option value="under_100k">Under £100K</option>
+                  <option value="150k_750k">£150K to £750K</option>
+                  <option value="750k_plus">£750K+</option>
+                  <option value="unsure">Not sure yet</option>
+                </select>
+                <select id="leadTimeline" class="pill-input" aria-label="Next SPV Window">
+                  <option value="" selected>Next SPV window (select…)</option>
+                  <option value="next_30_days">Next 30 days</option>
+                  <option value="30_90_days">30 to 90 days</option>
+                  <option value="exploring">Just exploring</option>
+                </select>
+              </div>
+            </div>
+          </form>
+
+          <p class="privacy-note">Demo mode: no email is stored or sent. Unlocks Excel (.xlsx) locally &amp; previews CRM JSON.</p>
+          <p class="inline-error hidden" id="leadError"></p>
+
+          <div class="unlocked-bar hidden" id="unlockedPanel">
+            <button type="button" class="bone-cta compact-cta" id="downloadCsvBtn">Download SPV Closing Tracker (.xlsx)</button>
+            <button type="button" class="pill-ghost" id="copyBriefBtn">Copy Same-Day Launch Spec</button>
+            <button type="button" class="pill-ghost" id="viewCrmPayloadBtn">Inspect CRM JSON</button>
+            <a class="pill-ghost link-btn" href="https://www.joinodin.com/products/english-trust" target="_blank" rel="noopener noreferrer">
+              Explore Odin →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ledger-shell site-footer">
+    <span>Independent concept, not affiliated with Odin. Illustrative operational tool only; not legal, tax, or investment advice, and not an invitation to invest.</span>
+    <span>
+      Pricing per <a href="https://pricing.joinodin.com/" target="_blank" rel="noopener noreferrer">pricing.joinodin.com</a> (checked Dec 2026; verify live quote).
+      <button type="button" class="pill-ghost" id="openArchModalBtn" style="margin-left: 10px; padding: 4px 10px; font-size: 11px;">Architecture &amp; CRM Spec</button>
+    </span>
+  </footer>
+
+  <!-- Linear-Style Sliding Toast Notification -->
+  <div class="linear-toast" id="linearToast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="7" fill="#e7f1dd" />
+      <path d="M5 8.2L7 10.2L11.2 6" stroke="#090909" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <span id="linearToastText">Updated</span>
+  </div>
+
+  <!-- Instant Close-Risk & Speed Tracker Popup Modal -->
+  <dialog id="trackerModal" class="tracker-modal" aria-labelledby="trackerModalTitle">
+    <div class="tracker-modal-card">
+      <div class="modal-top-meta">
+        <div class="modal-top-pills">
+          <span class="status-badge is-tight" id="modalStatusPill">TIGHT · 1D SLACK</span>
+          <span class="days-saved-pill" id="modalSpeedPill">Odin saves ~8d vs DIY</span>
+        </div>
+        <button type="button" class="pill-ghost modal-close-btn" id="closeTrackerModalBtn" aria-label="Close">Close ✕</button>
+      </div>
+
+      <h2 class="modal-appeal-title" id="trackerModalTitle">Don't lose this £200,000 close to slow KYC &amp; wires</h2>
+      <p class="modal-appeal-sub" id="trackerModalSub">Export the live Close-Risk &amp; Speed Tracker with auto-flagged LP bottlenecks, standby buffer seats, and Odin's same-day SPV timing advantage.</p>
+
+      <div class="modal-sheet-preview" aria-label="Popup SPV closing tracker preview">
+        <div class="sheet-topbar">
+          <div class="sheet-file-pill">
+            <span class="sheet-dot" aria-hidden="true"></span>
+            <strong>spv-closing-tracker.xlsx</strong>
+          </div>
+          <span class="sheet-compat-tag">Excel &amp; Google Sheets</span>
+        </div>
+
+        <div class="sheet-kpi-strip">
+          <div class="sheet-kpi">
+            <span>Shortfall at Risk</span>
+            <strong id="modalSheetTargetChip">£200,000</strong>
+          </div>
+          <div class="sheet-kpi">
+            <span>Backup Buffer</span>
+            <strong id="modalSheetBufferChip">+£67k · 5 LPs</strong>
+          </div>
+          <div class="sheet-kpi">
+            <span>Odin Speed Edge</span>
+            <strong id="modalSheetEdgeChip">Save ~8d*</strong>
+          </div>
+        </div>
+
+        <div class="tracker-table-scroll">
+          <table class="tracker-preview-table" id="modalTrackerPreviewTable">
+            <thead>
+              <tr>
+                <th>LP</th>
+                <th>Amount (£)</th>
+                <th>Seat</th>
+                <th>KYC</th>
+                <th>Wire</th>
+                <th>Cut-Off</th>
+                <th>Risk Flag</th>
+              </tr>
+            </thead>
+            <tbody id="modalTrackerPreviewBody"></tbody>
+          </table>
+        </div>
+
+        <div class="sheet-locked-footer">
+          <span>Includes live <code>=SUMIF</code> / <code>=MAX</code> / <code>=COUNTIF</code> / <code>=IF</code> formulas + <strong>How Odin Compresses Closing Risk</strong> stage map</span>
+        </div>
+      </div>
+
+      <form id="modalLeadForm" class="tracker-unlock-form" novalidate>
+        <label for="modalLeadEmail" class="email-field-label">Enter your email to unlock &amp; download (.xlsx for Excel / Google Sheets)</label>
+        <input
+          type="email"
+          id="modalLeadEmail"
+          class="pill-input email-hero-input"
+          required
+          autocomplete="email"
+          inputmode="email"
+          placeholder="name@syndicate.co.uk"
+          aria-label="Work email"
+        />
+        <button type="submit" class="bone-cta email-hero-cta" id="modalLeadSubmitBtn">
+          Unlock &amp; Download Closing Tracker (.xlsx) →
+        </button>
+
+        <div class="optional-context-wrap">
+          <span class="optional-context-label">Optional 1-click context (leave blank or press Enter above):</span>
+          <div class="optional-context-row">
+            <select id="modalLeadRole" class="pill-input" aria-label="Role">
+              <option value="" selected>Role (select…)</option>
+              <option value="syndicate_lead">Angel Syndicate Lead</option>
+              <option value="solo_gp">Solo GP</option>
+              <option value="emerging_manager">Emerging Manager</option>
+              <option value="vc_opportunity_spv">VC (Opportunity SPV)</option>
+              <option value="founder_rollup">Founder (Rollup)</option>
+              <option value="other">Exploring</option>
+            </select>
+            <select id="modalLeadDealSize" class="pill-input" aria-label="Self-reported next SPV size">
+              <option value="" selected>Next SPV size (select…)</option>
+              <option value="under_100k">Under £100K</option>
+              <option value="150k_750k">£150K to £750K</option>
+              <option value="750k_plus">£750K+</option>
+              <option value="unsure">Not sure yet</option>
+            </select>
+            <select id="modalLeadTimeline" class="pill-input" aria-label="Next SPV Window">
+              <option value="" selected>Next SPV window (select…)</option>
+              <option value="next_30_days">Next 30 days</option>
+              <option value="30_90_days">30 to 90 days</option>
+              <option value="exploring">Just exploring</option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <p class="privacy-note">Demo mode: no email is stored or sent. Unlocks Excel (.xlsx) locally &amp; previews CRM JSON.</p>
+      <p class="inline-error hidden" id="modalLeadError"></p>
+
+      <div class="unlocked-bar hidden" id="modalUnlockedPanel">
+        <button type="button" class="bone-cta compact-cta" id="modalDownloadCsvBtn">Download SPV Closing Tracker (.xlsx)</button>
+        <button type="button" class="pill-ghost" id="modalCopyBriefBtn">Copy Same-Day Launch Spec</button>
+        <button type="button" class="pill-ghost" id="modalViewCrmPayloadBtn">Inspect CRM JSON</button>
+        <a class="pill-ghost link-btn" href="https://www.joinodin.com/products/english-trust" target="_blank" rel="noopener noreferrer">
+          Explore Odin →
+        </a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Clean Modal for Odin Evaluators: Architecture, Guardrails & CRM Payload -->
+  <dialog id="archModal" class="arch-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="ledger-legend">Technical &amp; Growth Spec</span>
+          <h2>Architecture, Guardrails &amp; CRM Payload</h2>
+        </div>
+        <button type="button" class="pill-ghost" id="closeArchModalBtn">Close</button>
+      </div>
+
+      <div class="modal-body">
+        <ul class="spec-list">
+          <li><strong>Deterministic Complexity Engine:</strong> Timing updates live from LP count, currency mix, KYC vs entity KYB profile, deal type, and optional last-close override (<code>lastCloseDays</code>) in <code>engine.js</code>. Odin capabilities cite <code>joinodin.com/products/english-trust</code> and UK Bare Trust fee rules (<code>£4,000</code> min, <code>2.5%</code>, <code>£20,000</code> cap) per <code>pricing.joinodin.com</code>.</li>
+          <li><strong>Zero Claims or Stored Emails:</strong> No investor-facing copy, no tax/legal advice, no real fund names, and no API keys required. Submitting unlocks the formula-driven <code>.xlsx</code> closing tracker and previews the lead qualification JSON.</li>
+          <li><strong>Attribution &amp; Lead Tiering:</strong> Embedded Schema.org <code>SoftwareApplication</code> JSON-LD + UTM capture (SQL = ICP role including founder rollups + <code>&lt;=90d</code> + self-reported <code>&gt;=£150K</code>).</li>
+        </ul>
+
+        <div class="modal-json-block">
+          <span class="ledger-legend">Lead Qualification Payload (/api/lead)</span>
+          <pre class="json-code" id="crmJsonPreview">{ "status": "Submit the Get the closing tracker form below to inspect the SQL/MQL JSON payload." }</pre>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
